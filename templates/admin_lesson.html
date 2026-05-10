@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}第{{ lesson }}課 編集 - 管理画面{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a href="{{ url_for('admin') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>管理に戻る</a>
+  <h3 class="fw-bold mb-0">第{{ lesson }}課 / Bài {{ lesson }}</h3>
+  <a href="{{ url_for('admin_upload') }}" class="btn btn-success btn-sm"><i class="fas fa-upload me-1"></i>音声アップロード</a>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-vocab">単語 ({{ words|length }})</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sent">例文 ({{ sentences|length }})</button></li>
+</ul>
+
+<div class="tab-content">
+  <!-- 単語 -->
+  <div class="tab-pane fade show active" id="tab-vocab">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h6 class="mb-2"><i class="fas fa-plus me-1"></i>単語を追加</h6>
+        <form method="POST" action="{{ url_for('admin_vocab_add', lesson=lesson) }}" class="row g-2">
+          <div class="col-md-3"><input class="form-control" name="japanese" placeholder="日本語" required></div>
+          <div class="col-md-3"><input class="form-control" name="reading" placeholder="ふりがな" required></div>
+          <div class="col-md-4"><input class="form-control" name="vietnamese" placeholder="ベトナム語" required></div>
+          <div class="col-md-2"><button class="btn btn-primary w-100">追加</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+          <thead class="table-light"><tr><th>日本語</th><th>ふりがな</th><th>ベトナム語</th><th>出典</th><th></th></tr></thead>
+          <tbody>
+            {% for w in words %}
+            <tr>
+              <td class="fw-semibold">{{ w.japanese }}</td>
+              <td class="text-muted">{{ w.reading }}</td>
+              <td class="text-success">{{ w.vietnamese }}</td>
+              <td><span class="badge bg-light text-dark">{{ w.source }}</span></td>
+              <td>
+                <form method="POST" action="{{ url_for('admin_vocab_delete', word_id=w.id) }}" onsubmit="return confirm('削除しますか？')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">単語がありません</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <!-- 例文 -->
+  <div class="tab-pane fade" id="tab-sent">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h6 class="mb-2"><i class="fas fa-plus me-1"></i>例文を追加</h6>
+        <form method="POST" action="{{ url_for('admin_sentence_add', lesson=lesson) }}" class="row g-2">
+          <div class="col-md-4"><input class="form-control" name="japanese" placeholder="例文（日本語）" required></div>
+          <div class="col-md-3"><input class="form-control" name="reading" placeholder="ふりがな（任意）"></div>
+          <div class="col-md-3"><input class="form-control" name="vietnamese" placeholder="ベトナム語訳" required></div>
+          <div class="col-md-2"><button class="btn btn-primary w-100">追加</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+          <thead class="table-light"><tr><th style="width:35%">日本語</th><th style="width:25%">ふりがな</th><th style="width:30%">ベトナム語</th><th>出典</th><th></th></tr></thead>
+          <tbody>
+            {% for s in sentences %}
+            <tr>
+              <td class="fw-semibold">{{ s.japanese }}</td>
+              <td class="text-muted small">{{ s.reading }}</td>
+              <td class="text-success">{{ s.vietnamese }}</td>
+              <td><span class="badge bg-light text-dark">{{ s.source }}</span></td>
+              <td>
+                <form method="POST" action="{{ url_for('admin_sentence_delete', sent_id=s.id) }}" onsubmit="return confirm('削除しますか？')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">例文がありません</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

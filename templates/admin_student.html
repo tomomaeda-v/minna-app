@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ student.display_name }} - 学生詳細{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a href="{{ url_for('admin') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>管理に戻る</a>
+  <h3 class="fw-bold mb-0">{{ student.display_name }} <small class="text-muted">({{ student.username }})</small></h3>
+  <div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center"><div class="card-body py-3">
+    <div class="fs-3 fw-bold text-primary">{{ total_attempts }}</div>
+    <div class="small text-muted">総回答数</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center"><div class="card-body py-3">
+    <div class="fs-3 fw-bold text-success">{{ total_correct }}</div>
+    <div class="small text-muted">正解数</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center"><div class="card-body py-3">
+    <div class="fs-3 fw-bold text-warning">{{ overall_accuracy }}%</div>
+    <div class="small text-muted">正答率</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center"><div class="card-body py-3">
+    <div class="fs-3 fw-bold text-info">{{ word_progress|length }}</div>
+    <div class="small text-muted">学習単語数</div>
+  </div></div></div>
+</div>
+
+<h4 class="fw-bold mt-4 mb-3"><i class="fas fa-book text-primary me-2"></i>単語別進捗</h4>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead class="table-light">
+        <tr><th>課</th><th>日本語</th><th>ふりがな</th><th>ベトナム語</th><th class="text-center">○</th><th class="text-center">×</th><th>正答率</th></tr>
+      </thead>
+      <tbody>
+        {% for x in word_progress %}
+        <tr>
+          <td><span class="badge bg-secondary">第{{ x.word.lesson }}課</span></td>
+          <td class="fw-semibold">{{ x.word.japanese }}</td>
+          <td class="text-muted small">{{ x.word.reading }}</td>
+          <td class="text-success">{{ x.word.vietnamese }}</td>
+          <td class="text-center text-success">{{ x.correct }}</td>
+          <td class="text-center text-danger">{{ x.wrong }}</td>
+          <td>
+            {% set bg = 'bg-success' if x.accuracy >= 80 else ('bg-warning text-dark' if x.accuracy >= 50 else 'bg-danger') %}
+            <span class="badge {{ bg }}">{{ x.accuracy }}%</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">まだ記録がありません</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

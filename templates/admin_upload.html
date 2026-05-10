@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}音声アップロード - 管理画面{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a href="{{ url_for('admin') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>管理に戻る</a>
+  <h3 class="fw-bold mb-0">音声アップロード（自動抽出）</h3>
+  <div></div>
+</div>
+
+{% if not api_key_set %}
+<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>OpenAI APIキー（環境変数 <code>OPENAI_API_KEY</code>）が未設定です。Render の Environment で設定してから再試行してください。</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form id="upload-form" enctype="multipart/form-data">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label">課を選択</label>
+          <select name="lesson" class="form-select" required>
+            <option value="">--</option>
+            {% for n in lesson_numbers %}<option value="{{ n }}">第{{ n }}課</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-7">
+          <label class="form-label">音声ファイル（mp3 / m4a / wav 等、50MB以下）</label>
+          <input type="file" name="audio" class="form-control" accept="audio/*" required>
+        </div>
+        <div class="col-md-2">
+          <button class="btn btn-success w-100" type="submit"><i class="fas fa-magic me-1"></i>抽出開始</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="processing" class="alert alert-info d-none"><i class="fas fa-spinner fa-spin me-2"></i>Whisperで文字起こし中... 1-3分かかります</div>
+<div id="error" class="alert alert-danger d-none"></div>
+
+<div id="result" class="d-none">
+  <h5 class="fw-bold mt-3 mb-2"><i class="fas fa-file-alt me-1"></i>文字起こし結果</h5>
+  <div class="card border-0 shadow-sm mb-3"><div class="card-body small" id="r-text"></div></div>
+
+  <h5 class="fw-bold mt-3 mb-2"><i class="fas fa-book me-1"></i>抽出された単語 <span id="vocab-n" class="badge bg-primary"></span></h5>
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="table-responsive">
+      <table class="table mb-0 align-middle"><thead class="table-light"><tr><th></th><th>日本語</th><th>ふりがな</th><th>ベトナム語</th></tr></thead>
+        <tbody id="r-vocab"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <h5 class="fw-bold mt-3 mb-2"><i class="fas fa-comment me-1"></i>抽出された例文 <span id="sent-n" class="badge bg-info"></span></h5>
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="table-responsive">
+      <table class="table mb-0 align-middle"><thead class="table-light"><tr><th></th><th>日本語</th><th>ふりがな</th><th>ベトナム語</th></tr></thead>
+        <tbody id="r-sent"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button id="import-btn" class="btn btn-primary"><i class="fas fa-save me-1"></i>選択した項目をインポート</button>
+    <a href="#" id="cancel-btn" class="btn btn-outline-secondary">キャンセル</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let lastResult = null;
+
+document.getElementById('upload-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  document.getElementById('error').classList.add('d-none');
+  document.getElementById('result').classList.add('d-none');
+  document.getElementById('processing').classList.remove('d-none');
+  const fd = new FormData(e.target);
+  try {
+    const res = await fetch('/admin/transcribe', {method:'POST', body:fd});
+    const data = await res.json();
+    document.getElementById('processing').classList.add('d-none');
+    if (!data.success) { showErr(data.error||'失敗しました'); return; }
+    lastResult = data;
+    renderResult(data);
+  } catch(err) {
+    document.getElementById('processing').classList.add('d-none');
+    showErr(err.message);
+  }
+});
+
+function showErr(msg) {
+  const e = document.getElementById('error');
+  e.textContent = msg; e.classList.remove('d-none');
+}
+
+function renderResult(d) {
+  document.getElementById('result').classList.remove('d-none');
+  document.getElementById('r-text').textContent = d.transcription;
+  const v = d.vocabulary || [], s = d.sentences || [];
+  document.getElementById('vocab-n').textContent = v.length;
+  document.getElementById('sent-n').textContent = s.length;
+  document.getElementById('r-vocab').innerHTML = v.map((w,i)=>`
+    <tr>
+      <td><input type="checkbox" class="form-check-input v-chk" data-i="${i}" checked></td>
+      <td>${w.japanese||''}</td><td class="text-muted">${w.reading||''}</td><td class="text-success">${w.vietnamese||''}</td>
+    </tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted py-3">なし</td></tr>';
+  document.getElementById('r-sent').innerHTML = s.map((x,i)=>`
+    <tr>
+      <td><input type="checkbox" class="form-check-input s-chk" data-i="${i}" checked></td>
+      <td>${x.japanese||''}</td><td class="text-muted small">${x.reading||''}</td><td class="text-success">${x.vietnamese||''}</td>
+    </tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted py-3">なし</td></tr>';
+}
+
+document.getElementById('import-btn').addEventListener('click', async ()=>{
+  if (!lastResult) return;
+  const vSel = [...document.querySelectorAll('.v-chk:checked')].map(c=>lastResult.vocabulary[+c.dataset.i]);
+  const sSel = [...document.querySelectorAll('.s-chk:checked')].map(c=>lastResult.sentences[+c.dataset.i]);
+  if (!vSel.length && !sSel.length) { alert('インポートする項目がありません'); return; }
+  const res = await fetch('/admin/import', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({lesson:lastResult.lesson, vocabulary:vSel, sentences:sSel})
+  });
+  const data = await res.json();
+  if (data.success) {
+    alert(`単語 ${data.vocab_imported}件・例文 ${data.sentences_imported}件をインポートしました`);
+    location.href = '/admin/lesson/' + lastResult.lesson;
+  } else {
+    showErr(data.error||'インポート失敗');
+  }
+});
+
+document.getElementById('cancel-btn').addEventListener('click', (e)=>{
+  e.preventDefault();
+  document.getElementById('result').classList.add('d-none');
+  lastResult = null;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}ダッシュボード - みんなの日本語{% endblock %}
+{% block content %}
+<h2 class="fw-bold mb-1"><i class="fas fa-home text-primary me-2"></i>ようこそ、{{ session.get('display_name') }} さん</h2>
+<p class="text-muted">Chào mừng quay lại</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center"><div class="card-body py-3">
+      <div class="fs-3 fw-bold text-primary">{{ total_words }}</div>
+      <div class="small text-muted">総単語数 / Tổng từ vựng</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center"><div class="card-body py-3">
+      <div class="fs-3 fw-bold text-info">{{ total_sentences }}</div>
+      <div class="small text-muted">総例文数 / Tổng câu</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center"><div class="card-body py-3">
+      <div class="fs-3 fw-bold text-success">{{ accuracy }}%</div>
+      <div class="small text-muted">正答率 / Độ chính xác</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center"><div class="card-body py-3">
+      <div class="fs-3 fw-bold text-warning">{{ total }}</div>
+      <div class="small text-muted">総回答数 / Lần trả lời</div>
+    </div></div>
+  </div>
+</div>
+
+<h4 class="fw-bold mb-3"><i class="fas fa-th text-primary me-2"></i>課を選んで学習 / Chọn bài để học</h4>
+<div class="row g-2 mb-4">
+  {% for l in lessons %}
+  {% set has = l.vocab_count or l.sentence_count %}
+  <div class="col-3 col-sm-2 col-md-2">
+    {% if has %}
+    <a href="{{ url_for('learn', lesson=l.number) }}" class="lesson-tile">
+      <div class="lesson-num">{{ l.number }}</div>
+      <div class="lesson-meta">
+        単{{ l.vocab_count }}・例{{ l.sentence_count }}{% if l.accuracy is not none %}<br>{{ l.accuracy }}%{% endif %}
+      </div>
+    </a>
+    {% else %}
+    <div class="lesson-tile empty" title="まだ単語がありません">
+      <div class="lesson-num">{{ l.number }}</div>
+      <div class="lesson-meta">未登録</div>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

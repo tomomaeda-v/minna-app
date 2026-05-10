@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}第{{ lesson }}課 クイズ - みんなの日本語{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a href="{{ url_for('learn', lesson=lesson) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>学習に戻る</a>
+  <h3 class="fw-bold mb-0">第{{ lesson }}課 クイズ</h3>
+  <div></div>
+</div>
+
+<div id="quiz-empty" class="alert alert-warning d-none">この課にはまだクイズに使える単語がありません。</div>
+
+<div id="quiz-area">
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body text-center py-4">
+      <div class="small text-muted" id="qp-rdg"></div>
+      <div class="q-jp my-2" id="qp-jp">—</div>
+      <button class="speak-btn" onclick="speakQp()"><i class="fas fa-volume-up"></i></button>
+    </div>
+  </div>
+  <div class="row g-2" id="choices"></div>
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <span id="qp-pos" class="small text-muted"></span>
+    <button id="qp-next-btn" class="btn btn-primary d-none" onclick="qpNext()">次へ <i class="fas fa-chevron-right ms-1"></i></button>
+  </div>
+</div>
+
+<div id="result-area" class="text-center d-none">
+  <div class="card border-0 shadow-sm">
+    <div class="card-body py-5">
+      <i class="fas fa-trophy fa-3x text-warning mb-3"></i>
+      <h4 class="fw-bold">クイズ終了！</h4>
+      <p class="text-muted">Hoàn thành!</p>
+      <div class="display-5 fw-bold text-success" id="r-score">0/0</div>
+      <div class="text-muted mb-3">正答率: <span id="r-acc">0%</span></div>
+      <a href="{{ url_for('quiz', lesson=lesson) }}" class="btn btn-outline-primary me-2"><i class="fas fa-redo me-1"></i>もう一度</a>
+      <a href="{{ url_for('learn', lesson=lesson) }}" class="btn btn-outline-secondary"><i class="fas fa-book me-1"></i>学習に戻る</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const WORDS = {{ words_json|safe }};
+const ALL_WORDS = {{ all_words_json|safe }};
+const LESSON = {{ lesson }};
+let qIdx = 0;
+let results = [];
+
+if (!WORDS.length) {
+  document.getElementById('quiz-empty').classList.remove('d-none');
+  document.getElementById('quiz-area').classList.add('d-none');
+}
+
+function buildChoices(correct){
+  const pool = ALL_WORDS.filter(w=>w.id!==correct.id);
+  pool.sort(()=>Math.random()-.5);
+  const wrongs = pool.slice(0,3).map(w=>w.vietnamese);
+  const all = [correct.vietnamese, ...wrongs].sort(()=>Math.random()-.5);
+  return all;
+}
+
+function qpShow(){
+  const w = WORDS[qIdx];
+  document.getElementById('qp-rdg').textContent = w.reading || '';
+  document.getElementById('qp-jp').textContent  = w.japanese;
+  document.getElementById('qp-pos').textContent = (qIdx+1)+' / '+WORDS.length;
+  document.getElementById('qp-next-btn').classList.add('d-none');
+  const choices = buildChoices(w);
+  const area = document.getElementById('choices');
+  area.innerHTML = choices.map(c=>`<div class="col-12 col-md-6"><button class="btn btn-outline-primary w-100 choice-btn py-3" data-v="${c.replace(/"/g,'&quot;')}">${c}</button></div>`).join('');
+  area.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>qpAnswer(b, b.dataset.v===w.vietnamese, w)));
+}
+function qpAnswer(btn, ok, word){
+  document.querySelectorAll('#choices button').forEach(b=>{
+    b.disabled = true;
+    if (b.dataset.v === word.vietnamese) b.classList.replace('btn-outline-primary','btn-success');
+    else if (b===btn) b.classList.replace('btn-outline-primary','btn-danger');
+  });
+  results.push({word_id: word.id, is_correct: ok});
+  document.getElementById('qp-next-btn').classList.remove('d-none');
+}
+function qpNext(){
+  if (qIdx < WORDS.length-1) { qIdx++; qpShow(); }
+  else qpFinish();
+}
+function speakQp(){
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(WORDS[qIdx].japanese);
+  u.lang='ja-JP'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+}
+function qpFinish(){
+  document.getElementById('quiz-area').classList.add('d-none');
+  document.getElementById('result-area').classList.remove('d-none');
+  const correct = results.filter(r=>r.is_correct).length;
+  document.getElementById('r-score').textContent = correct + ' / ' + results.length;
+  document.getElementById('r-acc').textContent   = Math.round(correct/results.length*100) + '%';
+  fetch('/api/save_results', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({lesson:LESSON, results})
+  });
+}
+
+if (WORDS.length) qpShow();
+</script>
+{% endblock %}

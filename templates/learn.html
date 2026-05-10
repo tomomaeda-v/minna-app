@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}第{{ lesson }}課 学習 - みんなの日本語{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>課一覧</a>
+  </div>
+  <h3 class="fw-bold mb-0">第{{ lesson }}課 / Bài {{ lesson }}</h3>
+  <div>
+    <a href="{{ url_for('quiz', lesson=lesson) }}" class="btn btn-success btn-sm"><i class="fas fa-question-circle me-1"></i>クイズ</a>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-vocab"><i class="fas fa-book me-1"></i>単語 / Từ vựng <span id="vocab-count" class="badge bg-primary"></span></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sent"><i class="fas fa-comment me-1"></i>例文 / Câu mẫu <span id="sent-count" class="badge bg-info"></span></button></li>
+</ul>
+
+<div class="tab-content">
+  <!-- 単語フラッシュカード -->
+  <div class="tab-pane fade show active" id="tab-vocab">
+    <div id="no-vocab" class="alert alert-warning d-none">この課にはまだ単語が登録されていません。</div>
+    <div id="vocab-area">
+      <div class="flashcard-wrapper" onclick="flipCard()">
+        <div class="flashcard" id="flashcard">
+          <div class="flashcard-front">
+            <div class="card-rdg" id="fc-reading">—</div>
+            <div class="card-jp" id="fc-jp">—</div>
+            <button class="speak-btn mt-2" onclick="event.stopPropagation();speakJp()"><i class="fas fa-volume-up"></i></button>
+          </div>
+          <div class="flashcard-back">
+            <div class="card-vn" id="fc-vn">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex justify-content-center align-items-center gap-2 mt-3">
+        <button class="btn btn-outline-secondary" onclick="prevCard()"><i class="fas fa-chevron-left"></i></button>
+        <span id="vocab-pos" class="small text-muted"></span>
+        <button class="btn btn-outline-secondary" onclick="nextCard()"><i class="fas fa-chevron-right"></i></button>
+        <button class="btn btn-outline-primary btn-sm ms-3" onclick="shuffleCards()"><i class="fas fa-random me-1"></i>シャッフル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 例文 -->
+  <div class="tab-pane fade" id="tab-sent">
+    <div id="no-sent" class="alert alert-warning d-none">この課にはまだ例文が登録されていません。</div>
+    <div id="sent-list"></div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const VOCAB = {{ words_json|safe }};
+const SENTS = {{ sentences_json|safe }};
+let fcIdx = 0;
+
+document.getElementById('vocab-count').textContent = VOCAB.length;
+document.getElementById('sent-count').textContent = SENTS.length;
+
+function showCard() {
+  if (!VOCAB.length) {
+    document.getElementById('no-vocab').classList.remove('d-none');
+    document.getElementById('vocab-area').classList.add('d-none');
+    return;
+  }
+  const w = VOCAB[fcIdx];
+  document.getElementById('flashcard').classList.remove('is-flipped');
+  document.getElementById('fc-reading').textContent = w.reading || '';
+  document.getElementById('fc-jp').textContent      = w.japanese;
+  document.getElementById('fc-vn').textContent      = w.vietnamese;
+  document.getElementById('vocab-pos').textContent  = (fcIdx+1) + ' / ' + VOCAB.length;
+}
+function flipCard()    { document.getElementById('flashcard').classList.toggle('is-flipped'); }
+function prevCard()    { if (fcIdx>0){fcIdx--;showCard();} }
+function nextCard()    { if (fcIdx<VOCAB.length-1){fcIdx++;showCard();} }
+function shuffleCards(){ VOCAB.sort(()=>Math.random()-.5); fcIdx=0; showCard(); }
+function speakJp() {
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(VOCAB[fcIdx].japanese);
+  u.lang='ja-JP'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+}
+function speakSentJp(idx) {
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(SENTS[idx].japanese);
+  u.lang='ja-JP'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+}
+function renderSentences() {
+  const area = document.getElementById('sent-list');
+  if (!SENTS.length) {
+    document.getElementById('no-sent').classList.remove('d-none');
+    return;
+  }
+  area.innerHTML = SENTS.map((s, i)=>`
+    <div class="card mb-2 border-0 shadow-sm">
+      <div class="card-body py-3">
+        ${s.reading?`<div class="small text-muted">${s.reading}</div>`:''}
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="fw-semibold fs-5 mb-1">${s.japanese}</div>
+          <button class="speak-btn" onclick="speakSentJp(${i})" title="読み上げ"><i class="fas fa-volume-up"></i></button>
+        </div>
+        <div class="text-success">${s.vietnamese}</div>
+      </div>
+    </div>`).join('');
+}
+showCard();
+renderSentences();
+</script>
+{% endblock %}

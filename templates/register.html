@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}新規登録 - みんなの日本語{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card shadow-sm border-0 mt-4">
+      <div class="card-body p-4">
+        <h3 class="text-center fw-bold mb-1"><i class="fas fa-user-plus text-success"></i> 新規登録</h3>
+        <p class="text-center text-muted small mb-4">Đăng ký tài khoản</p>
+        {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">表示名 / Họ tên</label>
+            <input type="text" name="display_name" class="form-control" required autofocus>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">ユーザー名 / Tên đăng nhập</label>
+            <input type="text" name="username" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">パスワード / Mật khẩu (4文字以上)</label>
+            <input type="password" name="password" class="form-control" required minlength="4">
+          </div>
+          <button type="submit" class="btn btn-success w-100"><i class="fas fa-user-plus me-1"></i>登録</button>
+        </form>
+        <div class="text-center mt-3">
+          <a href="{{ url_for('login') }}" class="small">← ログインはこちら</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

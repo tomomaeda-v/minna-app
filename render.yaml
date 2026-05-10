@@ -1,0 +1,27 @@
+# Render Blueprint: アプリ + PostgreSQL DB を1クリックで作成
+databases:
+  - name: minna-db
+    plan: free
+    databaseName: minna
+    user: minna_user
+
+services:
+  - type: web
+    name: minna-app
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: minna-db
+          property: connectionString
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: RENDER
+        value: "true"
