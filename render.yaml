@@ -1,10 +1,5 @@
-# Render Blueprint: アプリ + PostgreSQL DB を1クリックで作成
-databases:
-  - name: minna-db
-    plan: free
-    databaseName: minna
-    user: minna_user
-
+# Render Blueprint: minna-app（外部DB Neon を使用するパターン）
+# DATABASE_URL は Render の Environment 画面で手動設定
 services:
   - type: web
     name: minna-app
@@ -18,10 +13,8 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: minna-db
-          property: connectionString
+        sync: false   # 値は Render ダッシュボードで手動入力（Neon の接続URL）
       - key: OPENAI_API_KEY
-        sync: false
+        sync: false   # OpenAI API キー（任意。後から設定可）
       - key: RENDER
         value: "true"
